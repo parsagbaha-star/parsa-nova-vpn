@@ -1,0 +1,37 @@
+name: Build Parsa Nova
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Rebrand
+        run: |
+          find main/src -path '*values*' -name 'strings.xml' -exec sed -i 's|<string name="app">[^<]*</string>|<string name="app">Parsa Nova</string>|' {} +
+          grep -l 'applicationId' main/build.gradle* | xargs sed -i -E 's/(applicationId[ =]+")de\.blinkt\.openvpn(")/\1com.parsanova.vpn\2/'
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleUiDebug --no-daemon
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find main/build/outputs/apk -name '*.apk' | head -n1)
+          cp "$APK" ParsaNova.apk
+          gh release create "v${{ github.run_number }}" ParsaNova.apk --title "Parsa Nova v${{ github.run_number }}" --notes "Parsa Nova VPN"
