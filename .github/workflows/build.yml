@@ -20,8 +20,11 @@ jobs:
 
       - name: Rebrand
         run: |
-          find main/src -path '*values*' -name 'strings.xml' -exec sed -i 's|<string name="app">[^<]*</string>|<string name="app">Parsa Nova</string>|' {} +
-          grep -l 'applicationId' main/build.gradle* | xargs sed -i -E 's/(applicationId[ =]+")de\.blinkt\.openvpn(")/\1com.parsanova.vpn\2/'
+          grep -rn "applicationId" main/build.gradle* || true
+          find main/src -path '*values*' -name 'strings.xml' -exec sed -i 's|<string name="app">[^<]*</string>|<string name="app">Parsa Nova</string>|' {} + || true
+          for f in main/build.gradle*; do
+            [ -f "$f" ] && sed -i -E 's/(applicationId[ =]+")de\.blinkt\.openvpn(")/\1com.parsanova.vpn\2/' "$f" || true
+          done
 
       - name: Build
         run: |
